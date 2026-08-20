@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مكتبة الفتح بالعطف - حجز الكتاب وتتبع الطلب</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e053a, #3b0a66, #0f2027, #203a43);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Floating background books */
+        .bg-book {
+            position: absolute;
+            font-size: 45px;
+            opacity: 0.25;
+            user-select: none;
+            pointer-events: none;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            max-width: 550px;
+            width: 100%;
+            padding: 35px 25px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 20px rgba(233, 64, 87, 0.3);
+            position: relative;
+            z-index: 10;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 25px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Hero / Main Screen */
+        .hero-title {
+            font-size: 38px;
+            font-weight: 900;
+            text-align: center;
+            background: linear-gradient(45deg, #ff0844, #ffb199, #f857a6, #ff5858);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 10px rgba(255, 88, 88, 0.2);
+        }
+
+        .hero-subtitle {
+            font-size: 20px;
+            text-align: center;
+            color: #2c3e50;
+            font-weight: 800;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .book-icon-badge {
+            display: block;
+            text-align: center;
+            font-size: 65px;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2));
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+            color: white;
+            border: none;
+            padding: 16px 25px;
+            font-size: 19px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 6px 20px rgba(56, 239, 125, 0.5);
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #3a7bd5, #3a6073);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            font-size: 17px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 6px 15px rgba(58, 123, 213, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover, .btn-secondary:hover {
+            transform: translateY(-2px);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #1a252f;
+            font-size: 15px;
+        }
+
+        input[type="text"], input[type="tel"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s;
+            background: #fdfdfd;
+        }
+
+        input:focus {
+            border-color: #8a2387;
+            box-shadow: 0 0 8px rgba(138, 35, 135, 0.3);
+        }
+
+        /* Payment Section */
+        .payment-methods {
+            background: #f8f0fc;
+            border: 2px dashed #b19ffb;
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .notice-banner {
+            background: linear-gradient(45deg, #fff3cd, #ffe8a1);
+            color: #856404;
+            border: 1px solid #ffeeba;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .method-card {
+            background: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            border-right: 6px solid #000;
+        }
+
+        .method-card.vodafone { border-right-color: #e60000; }
+        .method-card.instapay { border-right-color: #6f42c1; }
+
+        .method-title { font-weight: bold; font-size: 16px; }
+        .method-num { font-size: 18px; font-weight: bold; letter-spacing: 1px; direction: ltr; }
+
+        .file-upload-box {
+            border: 2px dashed #38ef7d;
+            background: #f0fdf4;
+            padding: 20px;
+            text-align: center;
+            border-radius: 14px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .file-upload-box input { display: none; }
+
+        .preview-img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 10px;
+            margin-top: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .success-box { text-align: center; padding: 10px 0; }
+        .success-icon { font-size: 60px; color: #27ae60; margin-bottom: 10px; }
+
+        /* Order Tracking Card */
+        .track-result-card {
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: right;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            background: #e3f2fd;
+            color: #1976d2;
+            margin-bottom: 15px;
+        }
+
+        /* Admin Dashboard */
+        .admin-btn {
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.4);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            z-index: 100;
+        }
+
+        .admin-modal { max-width: 900px !important; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background-color: #2c3e50; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+
+        .img-thumb {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* Footer Copyright */
+        .designer-footer {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 13px;
+            text-align: center;
+            z-index: 10;
+            direction: rtl;
+            font-weight: 600;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 6px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Floating Books -->
+    <div class="bg-book" style="top: 8%; left: 8%;">📚</div>
+    <div class="bg-book" style="top: 15%; right: 10%;">📖</div>
+    <div class="bg-book" style="top: 65%; left: 5%;">📕</div>
+    <div class="bg-book" style="top: 75%; right: 8%;">📘</div>
+
+    <div class="container" id="mainContainer">
+        
+        <!-- الخطوة الأولى: الصفحة الرئيسية -->
+        <div id="step1">
+            <span class="book-icon-badge">📚✨</span>
+            <h1 class="hero-title">مكتبة الفتح بالعطف</h1>
+            <p class="hero-subtitle">حجز كتاب مستر محمد صلاح للصف الثالث الثانوي</p>
+            
+            <button class="btn-primary" onclick="goToStep2()">🚀 اضغط هنا للمتابعة والحجز</button>
+            <button class="btn-secondary" onclick="goToTrackScreen()">🔍 تتبع حالة طلبك</button>
+        </div>
+
+        <!-- الخطوة الثانية: إدخال البيانات والدفع -->
+        <div id="step2" class="hidden">
+            <h2 style="text-align: center; color: #2c3e50; margin-bottom: 20px;">📋 بيانات طالب الحجز</h2>
+            
+            <form id="bookingForm" onsubmit="submitBooking(event)">
+                <div class="form-group">
+                    <label for="studentName">الاسم بالكامل:</label>
+                    <input type="text" id="studentName" required placeholder="أدخل اسم الطالب الثلاثي">
+                </div>
+
+                <div class="form-group">
+                    <label for="studentPhone">رقم التليفون:</label>
+                    <input type="tel" id="studentPhone" required placeholder="01xxxxxxxxx">
+                </div>
+
+                <div class="form-group">
+                    <label for="studentAddress">العنوان بالكامل:</label>
+                    <input type="text" id="studentAddress" required placeholder="القرية / الشارع / علامة مميزة">
+                </div>
+
+                <div class="payment-methods">
+                    <div class="notice-banner">
+                        💡 ادفع أي مبلغ لتأكيد الحجز والباقي عند الاستلام
+                    </div>
+
+                    <h3 style="font-size: 15px; margin-bottom: 12px; color: #333; text-align: center;">💳 اختر طريقة الدفع وقم بالتحويل:</h3>
+                    
+                    <div class="method-card vodafone">
+                        <div>
+                            <div class="method-title" style="color: #e60000;">فودافون كاش</div>
+                            <small style="color: #666;">تحويل مباشر</small>
+                        </div>
+                        <div class="method-num" style="color: #e60000;">01040585915</div>
+                    </div>
+
+                    <div class="method-card instapay">
+                        <div>
+                            <div class="method-title" style="color: #6f42c1;">إنستا باي (InstaPay)</div>
+                            <small style="color: #666;">تحويل لحظي</small>
+                        </div>
+                        <div class="method-num" style="color: #6f42c1;">01157344333</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>رفع إشعار / سكرين شوت التحويل:</label>
+                    <div class="file-upload-box" onclick="document.getElementById('receiptFile').click()">
+                        <span id="uploadText">📁 اضغط هنا لإرفاق صورة التحويل</span>
+                        <input type="file" id="receiptFile" accept="image/*" required onchange="handleFileSelect(event)">
+                        <br>
+                        <img id="imagePreview" class="preview-img hidden" alt="معاينة الصورة">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary" style="margin-top: 10px;">✅ تأكيد واستكمال الحجز</button>
+                <button type="button" class="btn-secondary" style="background: #6c757d;" onclick="goHome()">رجوع</button>
+            </form>
+        </div>
+
+        <!-- الخطوة الثالثة: شاشة إتمام الحجز مع كود التتبع -->
+        <div id="step3" class="hidden success-box">
+            <div class="success-icon">🎉✅</div>
+            <h2 style="color: #27ae60; margin-bottom: 10px;">تم تسجيل طلبك بنجاح!</h2>
+            
+            <div style="background: #e8f5e9; padding: 15px; border-radius: 12px; margin: 15px 0;">
+                <p style="font-size: 14px; color: #2e7d32;">رقم التتبع الخاص بك هو:</p>
+                <strong id="createdOrderId" style="font-size: 22px; color: #1b5e20; letter-spacing: 2px;">-</strong>
+                <p style="font-size: 12px; color: #666; margin-top: 5px;">احفظ رقم الموبايل أو رقم التتبع للاستعلام لاحقاً</p>
+            </div>
+
+            <p style="color: #555; line-height: 1.6; font-size: 15px;">
+                تم إرسال بياناتك وصورة التحويل لمكتبة الفتح بالعطف، وسيتم التواصل معك فور تجهيز الكتاب.
+            </p>
+            
+            <button class="btn-primary" style="margin-top: 20px;" onclick="goHome()">العودة للرئيسية</button>
+        </div>
+
+        <!-- شاشة تتبع الطلب للعميل -->
+        <div id="trackStep" class="hidden">
+            <h2 style="text-align: center; color: #2c3e50; margin-bottom: 15px;">🔍 تتبع حالة الطلب</h2>
+            <p style="text-align: center; color: #666; font-size: 14px; margin-bottom: 20px;">أدخل رقم التليفون أو رقم الطلب لمعرفة حالة حجزك</p>
+
+            <div class="form-group">
+                <input type="text" id="trackInput" placeholder="أدخل رقم التليفون أو رقم الطلب...">
+            </div>
+
+            <button class="btn-primary" onclick="searchOrder()">بحث عن الطلب</button>
+            <button class="btn-secondary" style="background: #6c757d;" onclick="goHome()">رجوع</button>
+
+            <!-- نتيجة البحث -->
+            <div id="trackResult" class="track-result-card hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span id="resStatus" class="status-badge">⏳ قيد المراجعة</span>
+                    <small id="resDate" style="color: #777;"></small>
+                </div>
+                <p><strong>اسم الطالب:</strong> <span id="resName"></span></p>
+                <p><strong>رقم التليفون:</strong> <span id="resPhone"></span></p>
+                <p><strong>العنوان:</strong> <span id="resAddress"></span></p>
+                <p><strong>رقم الطلب:</strong> <span id="resId"></span></p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Designer Footer -->
+    <footer class="designer-footer">
+        تصميم إسلام أبوعطا 01146469645-01040585915
+    </footer>
+
+    <!-- زر لوحة التحكم لصاحب المكتبة -->
+    <button class="admin-btn" onclick="openAdminModal()">🔐 لوحة طلبات المكتبة</button>
+
+    <!-- نافذة لوحة التحكم للمكتبة -->
+    <div id="adminModal" class="container hidden admin-modal" style="position: fixed; z-index: 1000; top: 5%; height: 90vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="color: #1e3c72;">لوحة إدارة طلبات مكتبة الفتح</h2>
+            <button onclick="closeAdminModal()" style="background: #e74c3c; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer;">إغلاق X</button>
+        </div>
+        
+        <div style="margin-bottom: 15px; display: flex; gap: 10px;">
+            <button onclick="clearAllOrders()" style="background: #c0392b; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer;">مسح كل الطلبات</button>
+            <button onclick="exportToCSV()" style="background: #27ae60; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer;">تحميل الطلبات (Excel)</button>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>رقم الطلب</th>
+                        <th>التاريخ</th>
+                        <th>الاسم</th>
+                        <th>التليفون</th>
+                        <th>العنوان</th>
+                        <th>الحالة</th>
+                        <th>الإجراءات / الحالة</th>
+                        <th>صورة التحويل</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let base64Receipt = "";
+
+        function goHome() {
+            document.getElementById('step1').classList.remove('hidden');
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step3').classList.add('hidden');
+            document.getElementById('trackStep').classList.add('hidden');
+            document.getElementById('trackResult').classList.add('hidden');
+        }
+
+        function goToStep2() {
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.remove('hidden');
+        }
+
+        function goToTrackScreen() {
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('trackStep').classList.remove('hidden');
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    base64Receipt = event.target.result;
+                    const img = document.getElementById('imagePreview');
+                    img.src = base64Receipt;
+                    img.classList.remove('hidden');
+                    document.getElementById('uploadText').innerText = "✅ تم اختيار الصورة (اضغط للتغيير)";
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function submitBooking(e) {
+            e.preventDefault();
+
+            if (!base64Receipt) {
+                alert("يرجى إرفاق صورة/سكرين شوت التحويل قبل التأكيد!");
+                return;
+            }
+
+            const name = document.getElementById('studentName').value;
+            const phone = document.getElementById('studentPhone').value;
+            const address = document.getElementById('studentAddress').value;
+            const date = new Date().toLocaleString('ar-EG');
+            const orderId = Math.floor(100000 + Math.random() * 900000).toString(); // رقم طلب من 6 أرقام
+
+            const order = {
+                id: orderId,
+                date: date,
+                name: name,
+                phone: phone,
+                address: address,
+                receipt: base64Receipt,
+                status: 'تم الحجز وقيد المراجعة'
+            };
+
+            let orders = JSON.parse(localStorage.getItem('alFathOrders') || '[]');
+            orders.unshift(order);
+            localStorage.setItem('alFathOrders', JSON.stringify(orders));
+
+            document.getElementById('createdOrderId').innerText = "#" + orderId;
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step3').classList.remove('hidden');
+
+            document.getElementById('bookingForm').reset();
+            document.getElementById('imagePreview').classList.add('hidden');
+            document.getElementById('uploadText').innerText = "📁 اضغط هنا لإرفاق صورة التحويل";
+            base64Receipt = "";
+        }
+
+        /* وظيفة البحث عن الطلب للعميل */
+        function searchOrder() {
+            const query = document.getElementById('trackInput').value.trim().replace('#', '');
+            const resultBox = document.getElementById('trackResult');
+
+            if (!query) {
+                alert("يرجى إدخال رقم التليفون أو رقم الطلب!");
+                return;
+            }
+
+            let orders = JSON.parse(localStorage.getItem('alFathOrders') || '[]');
+            let found = orders.find(o => o.phone === query || o.id === query);
+
+            if (found) {
+                document.getElementById('resName').innerText = found.name;
+                document.getElementById('resPhone').innerText = found.phone;
+                document.getElementById('resAddress').innerText = found.address;
+                document.getElementById('resId').innerText = "#" + found.id;
+                document.getElementById('resDate').innerText = found.date;
+                document.getElementById('resStatus').innerText = "📌 " + (found.status || "تم الحجز وقيد المراجعة");
+                resultBox.classList.remove('hidden');
+            } else {
+                resultBox.classList.add('hidden');
+                alert("لم يتم العثور على طلب بهذة البيانات. التأكد من رقم الهاتف أو رقم الطلب.");
+            }
+        }
+
+        /* لوحة التحكم للمكتبة */
+        function openAdminModal() {
+            const pass = prompt("أدخل كلمة المرور لدخول لوحة التحكم:");
+            if (pass === "7112009") {
+                renderOrdersTable();
+                document.getElementById('adminModal').classList.remove('hidden');
+            } else if (pass !== null) {
+                alert("كلمة المرور غير صحيحة!");
+            }
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.add('hidden');
+        }
+
+        function updateOrderStatus(id, newStatus) {
+            let orders = JSON.parse(localStorage.getItem('alFathOrders') || '[]');
+            let idx = orders.findIndex(o => o.id === id.toString());
+            if (idx !== -1) {
+                orders[idx].status = newStatus;
+                localStorage.setItem('alFathOrders', JSON.stringify(orders));
+                alert("تم تحديث حالة الطلب إلى: " + newStatus);
+            }
+        }
+
+        function renderOrdersTable() {
+            const tbody = document.getElementById('ordersTableBody');
+            tbody.innerHTML = "";
+            let orders = JSON.parse(localStorage.getItem('alFathOrders') || '[]');
+
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8">لا توجد طلبات مسجلة حتى الآن</td></tr>';
+                return;
+            }
+
+            orders.forEach((ord) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>#${ord.id}</strong></td>
+                    <td>${ord.date}</td>
+                    <td>${ord.name}</td>
+                    <td><a href="tel:${ord.phone}">${ord.phone}</a></td>
+                    <td>${ord.address}</td>
+                    <td><span style="color:#27ae60; font-weight:bold;">${ord.status || 'قيد المراجعة'}</span></td>
+                    <td>
+                        <select onchange="updateOrderStatus('${ord.id}', this.value)" style="padding:4px; border-radius:6px;">
+                            <option value="تم الحجز وقيد المراجعة" ${ord.status === 'تم الحجز وقيد المراجعة' ? 'selected' : ''}>قيد المراجعة</option>
+                            <option value="تم تأكيد الدفع وجاري التجهيز" ${ord.status === 'تم تأكيد الدفع وجاري التجهيز' ? 'selected' : ''}>تم التأكيد والتجهيز</option>
+                            <option value="الكتاب جاهز للاستلام بالمكتبة" ${ord.status === 'الكتاب جاهز للاستلام بالمكتبة' ? 'selected' : ''}>جاهز للاستلام</option>
+                            <option value="تم التسليم بنجاح" ${ord.status === 'تم التسليم بنجاح' ? 'selected' : ''}>تم التسليم</option>
+                        </select>
+                    </td>
+                    <td><img src="${ord.receipt}" class="img-thumb" onclick="window.open('${ord.receipt}')" title="اضغط للتكبير"></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearAllOrders() {
+            if (confirm("هل أنت تأكد من حذف جميع الطلبات المسجلة؟")) {
+                localStorage.removeItem('alFathOrders');
+                renderOrdersTable();
+            }
+        }
+
+        function exportToCSV() {
+            let orders = JSON.parse(localStorage.getItem('alFathOrders') || '[]');
+            if (orders.length === 0) {
+                alert("لا توجد طلبات للتصدير!");
+                return;
+            }
+
+            let csvContent = "﻿رقم الطلب,الاسم,رقم التليفون,العنوان,الحالة,التاريخ
+";
+            orders.forEach(o => {
+                csvContent += `"#${o.id}","${o.name}","${o.phone}","${o.address}","${o.status || 'قيد المراجعة'}","${o.date}"
+`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `طلبات_مكتبة_الفتح_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+        }
+    </script>
+</body>
+</html>
